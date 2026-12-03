@@ -22,8 +22,16 @@ import {
 } from 'lucide-react';
 
 export default function DashboardPage() {
-  const { profile, savedBranchIds, completedMilestoneIds } = useAuth();
+  const { user, profile, savedBranchIds, completedMilestoneIds } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
+
+  const displayName =
+    profile?.full_name ||
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    user?.email?.split('@')[0] ||
+    'Student';
+  const initials = displayName.substring(0, 2).toUpperCase();
 
   const currentBranch =
     INITIAL_BRANCHES.find((b) => b.id === profile?.selected_branch_id) ||
@@ -78,7 +86,7 @@ export default function DashboardPage() {
               href="/profile"
               className="w-9 h-9 rounded-full bg-cream text-midnight font-bold text-xs flex items-center justify-center shadow-sm hover:scale-105 transition-transform"
             >
-              {profile?.full_name ? profile.full_name.substring(0, 2).toUpperCase() : 'JK'}
+              {initials}
             </Link>
           </div>
         </header>
@@ -86,7 +94,7 @@ export default function DashboardPage() {
         {/* Welcome Greeting */}
         <div className="flex flex-col gap-1">
           <h1 className="text-3xl sm:text-4xl font-extrabold text-cream tracking-tight flex items-center gap-2">
-            <span>Welcome back, {profile?.full_name || 'Jayashree'}!</span>
+            <span>Welcome back, {displayName}!</span>
             <Sparkles className="w-5 h-5 text-amber-300 inline-block" />
           </h1>
           <p className="text-sm text-cream/60">
@@ -153,7 +161,7 @@ export default function DashboardPage() {
             </div>
             <div className="flex flex-col mt-4">
               <span className="text-3xl font-extrabold text-midnight tracking-tight">
-                0{profile?.current_year || 2}
+                0{profile?.current_year || 1}
               </span>
               <span className="text-xs font-semibold text-midnight/70">
                 Year of study

@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import type { Provider } from '@supabase/supabase-js';
 import { useAuth } from '@/lib/context/AuthContext';
 import { HeroStudentStairsArtwork } from '@/components/shared/StarrySkyBackground';
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
@@ -11,14 +12,22 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextParam = searchParams.get('next');
-  const { signIn, isConfigured } = useAuth();
+  const urlError = searchParams.get('error');
+  const { signIn, signInWithGoogle, signInWithOAuthProvider, isConfigured } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (urlError) {
+      setErrorMsg(urlError);
+    }
+  }, [urlError]);
 
   const getDestination = () => {
     if (nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')) {
@@ -29,7 +38,14 @@ function LoginForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading) return; // Prevent multiple submissions
+    if (loading || oauthLoading) return;
+
+    if (!isConfigured) {
+      setErrorMsg(
+        'Supabase configuration is missing. Please add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY).'
+      );
+      return;
+    }
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
@@ -46,16 +62,61 @@ function LoginForm() {
     setLoading(true);
     setErrorMsg(null);
 
-    const { error } = await signIn(trimmedEmail, password);
+    const { error, onboardingCompleted } = await signIn(trimmedEmail, password);
     setLoading(false);
 
     if (error) {
       setErrorMsg(error.message || 'Invalid email or password. Please check your credentials.');
     } else {
-      router.push(getDestination());
+      const target = onboardingCompleted ? getDestination() : '/onboarding';
+      router.push(target);
       router.refresh();
     }
   };
+
+  const handleGoogleSignIn = async () => {
+    if (loading || oauthLoading) return;
+
+    if (!isConfigured) {
+      setErrorMsg(
+        'Supabase configuration is missing. Please configure your Supabase keys before signing in with Google.'
+      );
+      return;
+    }
+
+    setOauthLoading(true);
+    setErrorMsg(null);
+
+    const { error } = await signInWithGoogle(nextParam || undefined);
+    if (error) {
+      setOauthLoading(false);
+      setErrorMsg(
+        error.message || 'Unable to start Google sign-in. Please verify Google OAuth settings in Supabase.'
+      );
+    }
+  };
+
+  const handleProviderSignIn = async (providerName: string, providerKey: Provider) => {
+    if (loading || oauthLoading) return;
+
+    if (!isConfigured) {
+      setErrorMsg('Supabase configuration is missing.');
+      return;
+    }
+
+    setOauthLoading(true);
+    setErrorMsg(null);
+
+    const { error } = await signInWithOAuthProvider(providerKey, nextParam || undefined);
+    if (error) {
+      setOauthLoading(false);
+      setErrorMsg(
+        error.message || `Unable to sign in with ${providerName}. Check Supabase provider settings.`
+      );
+    }
+  };
+
+  const isBusy = loading || oauthLoading;
 
   return (
     <div className="w-full max-w-md cream-container p-8 sm:p-10 md:p-12 shadow-2xl relative flex flex-col justify-between min-h-[580px]">
@@ -95,8 +156,8 @@ function LoginForm() {
       </div>
 
       {!isConfigured && (
-        <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-600/30 text-amber-900 text-xs leading-relaxed">
-          <strong>Testing Mode:</strong> Supabase API keys are not detected in <code className="font-mono">.env.local</code>. You can test login with any credentials, or click Continue with Google.
+        <div className="mb-4 p-3 rounded-xl bg-red-500/15 border border-red-600/30 text-red-900 text-xs leading-relaxed">
+          <strong>Configuration Required:</strong> Supabase environment variables (<code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> and <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> / <code className="font-mono">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>) are missing.
         </div>
       )}
 
@@ -109,19 +170,8 @@ function LoginForm() {
       {/* Google Sign In */}
       <button
         type="button"
-        disabled={loading}
-        onClick={async () => {
-          if (loading) return;
-          setEmail('jayashree@student.lockin.dev');
-          setPassword('password123');
-          setLoading(true);
-          const { error } = await signIn('jayashree@student.lockin.dev', 'password123');
-          setLoading(false);
-          if (!error) {
-            router.push(getDestination());
-            router.refresh();
-          }
-        }}
+        disabled={isBusy}
+        onClick={handleGoogleSignIn}
         className="w-full py-3 px-4 rounded-xl border border-midnight/15 bg-white/70 hover:bg-white text-midnight font-medium text-xs flex items-center justify-center gap-2.5 transition-all shadow-sm disabled:opacity-50"
       >
         <svg className="w-4 h-4" viewBox="0 0 24 24">
@@ -142,7 +192,7 @@ function LoginForm() {
             d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
           />
         </svg>
-        <span>Continue with Google</span>
+        <span>{oauthLoading ? 'Redirecting to Google...' : 'Continue with Google'}</span>
       </button>
 
       {/* Divider */}
@@ -153,14 +203,16 @@ function LoginForm() {
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5" autoComplete="on">
         {/* Email */}
         <div className="relative">
           <Mail className="w-4 h-4 text-midnight/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="email"
+            name="email"
+            autoComplete="email"
             required
-            disabled={loading}
+            disabled={isBusy}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Email address"
@@ -173,8 +225,10 @@ function LoginForm() {
           <Lock className="w-4 h-4 text-midnight/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type={showPassword ? 'text' : 'password'}
+            name="password"
+            autoComplete="current-password"
             required
-            disabled={loading}
+            disabled={isBusy}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Password"
@@ -208,7 +262,7 @@ function LoginForm() {
         {/* Submit Button */}
         <button
           type="submit"
-          disabled={loading}
+          disabled={isBusy}
           className="mt-2 w-full py-3.5 rounded-xl bg-midnight text-cream hover:bg-black font-semibold text-xs transition-all shadow-md flex items-center justify-center gap-2 group disabled:opacity-60"
         >
           <span>{loading ? 'Logging in...' : 'Log In'}</span>
@@ -216,34 +270,28 @@ function LoginForm() {
         </button>
       </form>
 
-      {/* Social Icons */}
+      {/* Social OAuth Icons */}
       <div className="mt-6 pt-4 border-t border-midnight/10 flex flex-col items-center gap-2">
         <span className="text-[10px] uppercase font-semibold tracking-wider text-midnight/40">
           Or continue with
         </span>
         <div className="flex items-center gap-3">
-          {['Discord', 'GitHub', 'X'].map((prov) => (
+          {(
+            [
+              { label: 'Discord', key: 'discord' },
+              { label: 'GitHub', key: 'github' },
+              { label: 'X', key: 'twitter' },
+            ] as const
+          ).map((prov) => (
             <button
-              key={prov}
+              key={prov.label}
               type="button"
-              disabled={loading}
-              onClick={async () => {
-                if (loading) return;
-                const demoMail = `student.${prov.toLowerCase()}@lockin.dev`;
-                setEmail(demoMail);
-                setPassword('lockin123');
-                setLoading(true);
-                const { error } = await signIn(demoMail, 'lockin123');
-                setLoading(false);
-                if (!error) {
-                  router.push(getDestination());
-                  router.refresh();
-                }
-              }}
+              disabled={isBusy}
+              onClick={() => handleProviderSignIn(prov.label, prov.key)}
               className="w-9 h-9 rounded-xl border border-midnight/15 bg-white/40 hover:bg-white flex items-center justify-center text-midnight/70 hover:text-midnight text-xs font-bold transition-all disabled:opacity-50"
-              title={`Sign in with ${prov}`}
+              title={`Sign in with ${prov.label}`}
             >
-              {prov[0]}
+              {prov.label[0]}
             </button>
           ))}
         </div>

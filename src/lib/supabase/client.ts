@@ -2,15 +2,13 @@ import { createBrowserClient } from '@supabase/ssr';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const getSupabaseUrl = (): string => {
-  return process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  return (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
 };
 
 export const getSupabaseAnonKey = (): string => {
-  return (
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    ''
-  );
+  const anonKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
+  const publishableKey = (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '').trim();
+  return anonKey || publishableKey;
 };
 
 export const isSupabaseConfigured = (): boolean => {
@@ -20,8 +18,6 @@ export const isSupabaseConfigured = (): boolean => {
   return Boolean(
     url &&
     key &&
-    url.trim().length > 0 &&
-    key.trim().length > 0 &&
     url.startsWith('https://') &&
     !url.includes('your-project-id')
   );

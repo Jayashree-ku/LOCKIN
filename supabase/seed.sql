@@ -19,7 +19,7 @@ INSERT INTO public.skills (id, name, category, icon_name, description, importanc
 ('11111111-0001-0000-0000-000000000010', 'Finite Element Analysis (FEA)', 'Mechanical', 'Layers', 'Stress, thermal, and deformation simulation using ANSYS / Abaqus.', 'Medium'),
 ('11111111-0001-0000-0000-000000000011', 'Structural Analysis', 'Civil Engineering', 'Building', 'Shear force, bending moments, and load distribution in concrete and steel structures.', 'High'),
 ('11111111-0001-0000-0000-000000000012', 'Power Electronics & Control Systems', 'Electrical', 'Zap', 'Inverters, converters, feedback control loops, and motor drive systems.', 'High')
-ON CONFLICT (name) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- ------------------------------------------------------------------------------
 -- 2. SEED BRANCHES
@@ -192,7 +192,7 @@ INSERT INTO public.branches (
   false,
   'indigo'
 )
-ON CONFLICT (slug) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- ------------------------------------------------------------------------------
 -- 3. SEED ROADMAP & SEMESTERS FOR AI & DATA SCIENCE
@@ -205,7 +205,7 @@ INSERT INTO public.roadmaps (id, branch_id, title, description, total_semesters)
   'A rigorous 8-semester roadmap taking students from basic Python and linear algebra through classical ML, deep learning, MLOps, and capstone deployment.',
   8
 )
-ON CONFLICT (branch_id) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- Semesters 1 through 8
 INSERT INTO public.semesters (id, roadmap_id, semester_number, year_number, title, focus_area, order_index) VALUES
@@ -217,7 +217,7 @@ INSERT INTO public.semesters (id, roadmap_id, semester_number, year_number, titl
 ('44444444-0001-0000-0000-000000000006', '33333333-0001-0000-0000-000000000001', 6, 3, 'Semester 6: MLOps & Pre-Placement Internships', 'Model Serving, Docker, CI/CD, Summer Research/Industry Internship', 6),
 ('44444444-0001-0000-0000-000000000007', '33333333-0001-0000-0000-000000000001', 7, 4, 'Semester 7: Capstone Project Phase 1 & Placements', 'Major Project Architecture, Mock Technical Interviews, Campus Placement Drives', 7),
 ('44444444-0001-0000-0000-000000000008', '33333333-0001-0000-0000-000000000001', 8, 4, 'Semester 8: Industry Capstone Deployment & Graduation', 'Final Project Thesis Defense, Production Handover, Career Onboarding', 8)
-ON CONFLICT (roadmap_id, semester_number) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- Milestones for Semesters
 INSERT INTO public.roadmap_milestones (id, semester_id, title, description, milestone_type, importance, order_index) VALUES
@@ -244,8 +244,9 @@ INSERT INTO public.roadmap_milestones (id, semester_id, title, description, mile
 ('55555555-0001-0000-0000-000000000016', '44444444-0001-0000-0000-000000000006', 'Summer Engineering Internship', 'Complete an 8-to-12 week industry or research lab internship working on production pipelines.', 'internship', 'essential', 2),
 
 ('55555555-0001-0000-0000-000000000017', '44444444-0001-0000-0000-000000000007', 'Campus Placement Season & Tech Mock Interviews', 'Complete 100+ LeetCode problems, system design reviews, and behavioral STAR interview prep.', 'career_prep', 'essential', 1),
-('55555555-0001-0000-0000-000000000018', '44444444-0001-0000-0000-000000000007', 'Major Final-Year Capstone Project', 'End-to-end production AI system with team collaboration, user testing, and academic paper submission.', 'project', 'essential', 2)
-ON CONFLICT (id) DO NOTHING;
+('55555555-0001-0000-0000-000000000018', '44444444-0001-0000-0000-000000000007', 'Major Final-Year Capstone Project', 'End-to-end production AI system with team collaboration, user testing, and academic paper submission.', 'project', 'essential', 2),
+('55555555-0001-0000-0000-000000000019', '44444444-0001-0000-0000-000000000008', 'Project Thesis Defense & Code Archival', 'Present complete project documentation, reproducible benchmarks, and system demo to university committee.', 'project', 'essential', 1)
+ON CONFLICT DO NOTHING;
 
 -- ------------------------------------------------------------------------------
 -- 4. SEED VERIFIED LEARNING RESOURCES
@@ -365,8 +366,22 @@ INSERT INTO public.resources (
   'The official authoritative handbook explaining internal plumbing, branching strategies, and collaborative GitHub workflows.',
   'Git SCM Official',
   true
+),
+(
+  '66666666-0001-0000-0000-000000000009',
+  '3Blue1Brown: Essence of Linear Algebra',
+  'https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab',
+  'youtube',
+  '11111111-0001-0000-0000-000000000003',
+  'Beginner',
+  true,
+  'Free on YouTube',
+  1,
+  'Incomparable visual geometric intuitions for matrices, linear transformations, determinants, and eigenvalues.',
+  '3Blue1Brown',
+  true
 )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- ------------------------------------------------------------------------------
 -- 5. LINK MILESTONES TO RESOURCES
@@ -376,6 +391,7 @@ INSERT INTO public.milestone_resources (milestone_id, resource_id) VALUES
 ('55555555-0001-0000-0000-000000000001', '66666666-0001-0000-0000-000000000002'),
 ('55555555-0001-0000-0000-000000000002', '66666666-0001-0000-0000-000000000008'),
 ('55555555-0001-0000-0000-000000000004', '66666666-0001-0000-0000-000000000003'),
+('55555555-0001-0000-0000-000000000005', '66666666-0001-0000-0000-000000000009'),
 ('55555555-0001-0000-0000-000000000008', '66666666-0001-0000-0000-000000000004'),
 ('55555555-0001-0000-0000-000000000010', '66666666-0001-0000-0000-000000000005'),
 ('55555555-0001-0000-0000-000000000010', '66666666-0001-0000-0000-000000000006')
@@ -458,4 +474,4 @@ INSERT INTO public.projects (
   3,
   1
 )
-ON CONFLICT (slug) DO NOTHING;
+ON CONFLICT DO NOTHING;

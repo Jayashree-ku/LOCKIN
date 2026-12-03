@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Sidebar } from '@/components/navigation/Sidebar';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -29,14 +29,28 @@ export default function ProfilePage() {
     completedMilestoneIds,
     signOut,
     updateBranchSelection,
+    updateProfile,
   } = useAuth();
 
-  const [fullName, setFullName] = useState(profile?.full_name || 'Jayashree');
-  const [educationLevel, setEducationLevel] = useState(
-    profile?.education_level || '2nd Year B.Tech'
+  const [fullName, setFullName] = useState(
+    profile?.full_name ||
+      user?.user_metadata?.full_name ||
+      user?.email?.split('@')[0] ||
+      'Student'
   );
-  const [currentYear, setCurrentYear] = useState(profile?.current_year || 2);
+  const [educationLevel, setEducationLevel] = useState(
+    profile?.education_level || '12th Grade'
+  );
+  const [currentYear, setCurrentYear] = useState(profile?.current_year || 1);
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  useEffect(() => {
+    if (profile) {
+      setFullName(profile.full_name || user?.email?.split('@')[0] || 'Student');
+      setEducationLevel(profile.education_level || '12th Grade');
+      setCurrentYear(profile.current_year || 1);
+    }
+  }, [profile, user]);
 
   const currentBranch =
     INITIAL_BRANCHES.find((b) => b.id === profile?.selected_branch_id) ||
@@ -46,10 +60,17 @@ export default function ProfilePage() {
     savedResourceIds.includes(r.id)
   );
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
+    const { error } = await updateProfile({
+      full_name: fullName,
+      education_level: educationLevel,
+      current_year: currentYear,
+    });
+    if (!error) {
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3000);
+    }
   };
 
   return (
@@ -83,14 +104,14 @@ export default function ProfilePage() {
             <div className="cream-container p-6 sm:p-8 shadow-xl flex flex-col gap-6">
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-full bg-midnight text-cream text-xl font-bold flex items-center justify-center shadow-md">
-                  {fullName ? fullName.substring(0, 2).toUpperCase() : 'JK'}
+                  {fullName ? fullName.substring(0, 2).toUpperCase() : 'ST'}
                 </div>
                 <div className="flex flex-col">
                   <h2 className="text-xl font-bold text-midnight tracking-tight">
                     {fullName}
                   </h2>
                   <span className="text-xs text-midnight/60">
-                    {user?.email || 'jayashree@student.lockin.dev'}
+                    {user?.email || ''}
                   </span>
                 </div>
               </div>

@@ -22,7 +22,13 @@ import {
 } from 'lucide-react';
 
 export default function DiscoverPage() {
-  const { savedBranchIds, toggleSaveBranch } = useAuth();
+  const { user, profile, savedBranchIds, toggleSaveBranch } = useAuth();
+  const displayName =
+    profile?.full_name ||
+    user?.user_metadata?.full_name ||
+    user?.email?.split('@')[0] ||
+    'Student';
+  const initials = displayName.substring(0, 2).toUpperCase();
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -93,7 +99,7 @@ export default function DiscoverPage() {
               href="/profile"
               className="w-9 h-9 rounded-full bg-cream text-midnight font-bold text-xs flex items-center justify-center shadow-sm"
             >
-              JK
+              {initials}
             </Link>
           </div>
         </header>
